@@ -18,5 +18,7 @@
     "learning_rate": 0.04,
     "validation_mae_rs_per_kg": 67.78317607830847,
     "best_iteration": 396
-  }
+  },
+  "pickle_model": "models\\catboost_monthly_price.pkl",
+  "linear_regression_baseline_pickle": "models\\linear_regression_baseline.pkl"
 }

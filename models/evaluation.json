@@ -33,6 +33,12 @@
     "rows": 166,
     "protocol": "rolling one-month-ahead predictions using the preceding month's observed price"
   },
+  "direction_metrics": {
+    "positive_class": "price increase",
+    "reference": "previous consecutive month's observed price",
+    "unchanged_actual_or_prediction": "classified as non-increase",
+    "aggregation": "pooled across holdout rows"
+  },
   "selected_hyperparameters": {
     "depth": 3,
     "iterations": 500,
@@ -43,12 +49,39 @@
   "test_metrics": {
     "persistence_baseline": {
       "mae_rs_per_kg": 107.43373493975903,
-      "rmse_rs_per_kg": 203.62764268995966
+      "rmse_rs_per_kg": 203.62764268995966,
+      "r2": 0.7988931452439402,
+      "mape_pct": 20.093243447505095,
+      "theils_u2_vs_persistence": 1.0,
+      "up_precision": null,
+      "up_recall": 0.0,
+      "up_f1": 0.0
+    },
+    "linear_regression_baseline": {
+      "mae_rs_per_kg": 142.18668887250539,
+      "rmse_rs_per_kg": 263.90314630697065,
+      "r2": 0.6622133024433244,
+      "mape_pct": 26.23571491158807,
+      "theils_u2_vs_persistence": 1.2960084535712353,
+      "up_precision": 0.46153846153846156,
+      "up_recall": 0.5384615384615384,
+      "up_f1": 0.4970414201183432
     },
     "catboost": {
       "mae_rs_per_kg": 125.42081230199918,
-      "rmse_rs_per_kg": 264.0071389440137
+      "rmse_rs_per_kg": 264.0071389440137,
+      "r2": 0.6619470361937752,
+      "mape_pct": 21.08084207496524,
+      "theils_u2_vs_persistence": 1.2965191535708487,
+      "up_precision": 0.48214285714285715,
+      "up_recall": 0.34615384615384615,
+      "up_f1": 0.40298507462686567
     }
+  },
+  "saved_models": {
+    "catboost_native": "models\\catboost_monthly_price.cbm",
+    "catboost_pickle": "models\\catboost_monthly_price.pkl",
+    "linear_regression_baseline_pickle": "models\\linear_regression_baseline.pkl"
   },
   "features": [
     "item",

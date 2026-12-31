@@ -43,7 +43,9 @@ python -m streamlit run app.py
 
 The app runs locally at `http://localhost:8501`. It takes an item, market,
 price type, and latest observed price, then shows the CatBoost next-month
-estimate. It is an educational estimate, not an official CBSL forecast.
+estimate. The light-market themed screen uses separate item, market, and price
+type dropdowns, with prediction and holdout evaluation panels side by side. It
+is an educational estimate, not an official CBSL forecast.
 
 Run focused tests:
 
@@ -51,19 +53,28 @@ Run focused tests:
 python -m unittest discover -s tests -v
 ```
 
-Training writes the CatBoost model and reproducible evaluation outputs to
-`models/`. `models/evaluation.json` contains the chronological holdout results;
-`models/holdout_predictions.csv` contains the row-level predictions.
+Training writes the CatBoost native `.cbm` model and pickle (`.pkl`) artifacts
+for CatBoost and the Linear Regression baseline to `models/`. The Streamlit app
+loads the CatBoost pickle. Only load pickle files you trust.
+`models/evaluation.json` contains chronological holdout results for CatBoost,
+Linear Regression, and persistence; `models/holdout_predictions.csv` contains
+row-level predictions.
+
+The evaluation focuses on MAE (typical price error), RMSE (penalty for large
+errors), R2 (fit), MAPE (relative error), and Theil's U2 (RMSE relative to
+persistence). It also reports price-increase precision, recall, and F1. An
+increase is strictly above the prior consecutive month's price; unchanged and
+falling prices are grouped as non-increases. MAPE and direction scores that
+cannot be computed are reported as unavailable.
 
 ## Model and evaluation
 
 CatBoost Regressor is tuned against a chronological validation period and
-compared with a persistence baseline (predict the latest observed price). The
-final holdout covers July–December 2026; each prediction uses only the prior
-consecutive month's observation. See [`report/assignment_report.md`](report/assignment_report.md)
-for the metrics, model selection, limitations, and submission-link checklist.
-The CatBoost model did not beat the persistence baseline on this small holdout;
-that result is reported rather than hidden.
+compared with a Linear Regression baseline and persistence baseline (predict
+the latest observed price). The final holdout covers July–December 2026; each
+prediction uses only the prior consecutive month's observation. See
+`models/evaluation.json` for holdout metrics; the assignment report is prepared
+locally as a separate Moodle deliverable.
 
 ## Dataset publication and submission
 
@@ -74,16 +85,19 @@ This public repository is the dataset publication location:
 - Data card: https://github.com/JPPawani22/ML-application-SL/blob/main/data/processed/DATA_CARD.md
 - Optional public app: not deployed; local Streamlit deployment is provided.
 
-The raw report PDFs stay local (excluded from Git); the processed data, data
-card, source, model outputs, report, and presentation are included in the
+The raw CBSL report PDFs and `deliverables/` folder stay local (excluded from
+Git). The processed data, data card, source, and model outputs are in the
 repository. Review and personalize the report and slides, and cite CBSL and the
 Python libraries in your submission.
 
-Assignment materials:
+Generate the separately submitted assignment files locally with:
 
-- Report: `report/assignment_report.md`
-- Three-minute presentation: `deliverables/presentation.pdf`
-- Source-code bundle: `deliverables/source_code.zip`
+```powershell
+python scripts/create_deliverables.py
+```
+
+The generated report PDF, three-minute presentation PDF, and source ZIP are
+kept in the ignored `deliverables/` folder for separate Moodle submission.
 
 ## Rebuild processed data
 

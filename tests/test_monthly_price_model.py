@@ -5,7 +5,14 @@ from pathlib import Path
 
 import pandas as pd
 
-from scripts.monthly_price_model import build_features, make_prediction_input, next_month
+from scripts.monthly_price_model import (
+    build_features,
+    calculate_direction_metrics,
+    calculate_regression_metrics,
+    make_linear_regression_pipeline,
+    make_prediction_input,
+    next_month,
+)
 
 
 def sample_observations() -> pd.DataFrame:
@@ -51,6 +58,67 @@ class MonthlyPriceModelTests(unittest.TestCase):
 
     def test_next_month_rolls_over_year(self) -> None:
         self.assertEqual(next_month(date(2026, 12, 25)), date(2027, 1, 1))
+
+    def test_linear_regression_baseline_fits_and_predicts_mixed_features(self) -> None:
+        rows = pd.DataFrame(
+            [
+                ["Beans", "Dambulla", "retail", 1, 100],
+                ["Carrot", "Pettah", "wholesale", 2, 200],
+                ["Beans", "Pettah", "retail", 3, 110],
+            ],
+            columns=["item", "market", "price_type", "target_month", "lag_1"],
+        )
+        pipeline = make_linear_regression_pipeline()
+        pipeline.fit(rows, pd.Series([105, 205, 115]))
+
+        result = pipeline.predict(rows.iloc[:1])
+
+        self.assertEqual(result.shape, (1,))
+        self.assertTrue(pd.notna(result[0]))
+
+    def test_regression_metrics_include_core_error_fit_and_baseline_scores(self) -> None:
+        metrics = calculate_regression_metrics(
+            actual=[100, 200],
+            predicted=[110, 180],
+            naive_predictions=[90, 190],
+        )
+
+        self.assertEqual(
+            set(metrics),
+            {
+                "mae_rs_per_kg",
+                "rmse_rs_per_kg",
+                "r2",
+                "mape_pct",
+                "theils_u2_vs_persistence",
+            },
+        )
+        self.assertAlmostEqual(metrics["mae_rs_per_kg"], 15)
+        self.assertAlmostEqual(metrics["rmse_rs_per_kg"], (250**0.5))
+        self.assertAlmostEqual(metrics["mape_pct"], 10)
+        self.assertAlmostEqual(metrics["theils_u2_vs_persistence"], (250**0.5) / 10)
+        self.assertIsNotNone(metrics["r2"])
+
+    def test_regression_metrics_reject_mismatched_or_nonfinite_inputs(self) -> None:
+        with self.assertRaisesRegex(ValueError, "equal length"):
+            calculate_regression_metrics([10, 20], [10])
+        with self.assertRaisesRegex(ValueError, "finite"):
+            calculate_regression_metrics([10], [float("nan")])
+
+    def test_direction_metrics_score_price_increases_and_handle_undefined_scores(self) -> None:
+        metrics = calculate_direction_metrics(
+            actual=[110, 90, 100, 120],
+            predicted=[115, 95, 105, 110],
+            reference_prices=[100, 100, 100, 100],
+        )
+
+        self.assertAlmostEqual(metrics["up_precision"], 2 / 3)
+        self.assertEqual(metrics["up_recall"], 1.0)
+        self.assertAlmostEqual(metrics["up_f1"], 0.8)
+        self.assertEqual(
+            calculate_direction_metrics([90], [80], [100]),
+            {"up_precision": None, "up_recall": None, "up_f1": None},
+        )
 
     def test_selected_staples_are_present_and_unsupported_rice_wholesale_stays_missing(self) -> None:
         processed = Path(__file__).resolve().parents[1] / "data" / "processed"

@@ -27,8 +27,13 @@ MUTED = "#5E6A71"
 
 def create_slides(metrics: dict, observed_count: int) -> None:
     cat = metrics["test_metrics"]["catboost"]
-    baseline = metrics["test_metrics"]["persistence_baseline"]
+    persistence = metrics["test_metrics"]["persistence_baseline"]
+    linear = metrics["test_metrics"]["linear_regression_baseline"]
     hyperparameters = metrics["selected_hyperparameters"]
+    best_model = min(
+        metrics["test_metrics"].items(),
+        key=lambda item: item[1]["mae_rs_per_kg"],
+    )[0]
     slides = [
         (
             "Sri Lankan Monthly Food Price Estimation",
@@ -59,13 +64,13 @@ def create_slides(metrics: dict, observed_count: int) -> None:
             ],
         ),
         (
-            "CatBoost vs. simple baseline",
+            "CatBoost vs. regression baselines",
             [
-                f"CatBoost Regressor; depth {hyperparameters['depth']}, learning rate {hyperparameters['learning_rate']}, selected {hyperparameters['best_iteration']} boosting iterations",
+                f"CatBoost: depth {hyperparameters['depth']}, learning rate {hyperparameters['learning_rate']}, {hyperparameters['best_iteration']} boosting iterations",
                 "Tuned on a chronological validation period; tested as rolling one-month-ahead estimates",
-                f"Holdout MAE: CatBoost Rs. {cat['mae_rs_per_kg']:.2f}/kg",
-                f"Persistence baseline MAE: Rs. {baseline['mae_rs_per_kg']:.2f}/kg",
-                "CatBoost did not beat the baseline; the limited data favors caution, not inflated claims",
+                f"Holdout MAE (Rs./kg): CatBoost {cat['mae_rs_per_kg']:.2f} · Linear Regression {linear['mae_rs_per_kg']:.2f} · Persistence {persistence['mae_rs_per_kg']:.2f}",
+                f"Lowest MAE: {best_model.replace('_', ' ')}; the limited data calls for cautious interpretation",
+                "Dashboard highlights MAE, RMSE, MAPE, R2, Theil's U2 and price-increase precision, recall and F1",
             ],
         ),
         (
@@ -164,6 +169,7 @@ def create_report_pdf() -> None:
 def create_source_zip() -> None:
     included = [
         ROOT / ".gitignore",
+        ROOT / ".streamlit" / "config.toml",
         ROOT / "README.md",
         ROOT / "requirements.txt",
         ROOT / "app.py",
@@ -182,6 +188,8 @@ def create_source_zip() -> None:
         ROOT / "deliverables" / "presentation.pdf",
         ROOT / "deliverables" / "assignment_report.pdf",
         ROOT / "models" / "catboost_monthly_price.cbm",
+        ROOT / "models" / "catboost_monthly_price.pkl",
+        ROOT / "models" / "linear_regression_baseline.pkl",
         ROOT / "models" / "evaluation.json",
         ROOT / "models" / "metadata.json",
         ROOT / "models" / "holdout_predictions.csv",

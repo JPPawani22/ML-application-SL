@@ -3,39 +3,37 @@
 from __future__ import annotations
 
 import json
+import pickle
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from catboost import CatBoostRegressor
-from sklearn.metrics import mean_absolute_error, mean_squared_error
 
 from monthly_price_model import (
     CATEGORICAL_COLUMNS,
     FEATURE_COLUMNS,
     MODEL_DIR,
+    SERIES_COLUMNS,
     build_features,
+    calculate_direction_metrics,
+    calculate_regression_metrics,
     load_observations,
+    make_linear_regression_pipeline,
 )
 
 
 METRICS_PATH = MODEL_DIR / "evaluation.json"
 PREDICTIONS_PATH = MODEL_DIR / "holdout_predictions.csv"
 MODEL_PATH = MODEL_DIR / "catboost_monthly_price.cbm"
+PICKLE_MODEL_PATH = MODEL_DIR / "catboost_monthly_price.pkl"
+LINEAR_BASELINE_PATH = MODEL_DIR / "linear_regression_baseline.pkl"
 METADATA_PATH = MODEL_DIR / "metadata.json"
 VALIDATION_START = pd.Timestamp("2026-01-25")
 VALIDATION_END = pd.Timestamp("2026-03-25")
 TEST_START = pd.Timestamp("2026-07-25")
 TEST_END = pd.Timestamp("2026-12-25")
 FINAL_TRAIN_END = pd.Timestamp("2026-06-25")
-
-
-def metrics(actual: pd.Series, predicted: np.ndarray) -> dict[str, float]:
-    """Calculate regression metrics for a common evaluation slice."""
-    return {
-        "mae_rs_per_kg": float(mean_absolute_error(actual, predicted)),
-        "rmse_rs_per_kg": float(np.sqrt(mean_squared_error(actual, predicted))),
-    }
 
 
 def fit_candidate(
@@ -65,7 +63,11 @@ def fit_candidate(
         verbose=False,
     )
     predictions = model.predict(validation[FEATURE_COLUMNS])
-    return model, metrics(validation["target_price"], predictions)["mae_rs_per_kg"]
+    validation_metrics = calculate_regression_metrics(
+        validation["target_price"],
+        predictions,
+    )
+    return model, float(validation_metrics["mae_rs_per_kg"])
 
 
 def main() -> None:
@@ -123,8 +125,34 @@ def main() -> None:
     test["catboost_prediction"] = evaluation_model.predict(test[FEATURE_COLUMNS])
     test["persistence_prediction"] = test["lag_1"]
 
-    catboost_metrics = metrics(test["target_price"], test["catboost_prediction"].to_numpy())
-    baseline_metrics = metrics(test["target_price"], test["persistence_prediction"].to_numpy())
+    linear_evaluation_model = make_linear_regression_pipeline()
+    linear_evaluation_model.fit(
+        final_train[FEATURE_COLUMNS],
+        final_train["target_price"],
+    )
+    test["linear_regression_prediction"] = linear_evaluation_model.predict(
+        test[FEATURE_COLUMNS]
+    )
+
+    metric_predictions = {
+        "persistence_baseline": "persistence_prediction",
+        "linear_regression_baseline": "linear_regression_prediction",
+        "catboost": "catboost_prediction",
+    }
+    test_metrics = {}
+    for model_name, prediction_column in metric_predictions.items():
+        test_metrics[model_name] = {
+            **calculate_regression_metrics(
+                test["target_price"],
+                test[prediction_column],
+                naive_predictions=test["persistence_prediction"],
+            ),
+            **calculate_direction_metrics(
+                test["target_price"],
+                test[prediction_column],
+                test["lag_1"],
+            ),
+        }
     test.to_csv(PREDICTIONS_PATH, index=False)
 
     final_model = CatBoostRegressor(
@@ -144,6 +172,20 @@ def main() -> None:
         verbose=False,
     )
     final_model.save_model(MODEL_PATH)
+    with PICKLE_MODEL_PATH.open("wb") as file:
+        pickle.dump(final_model, file, protocol=pickle.HIGHEST_PROTOCOL)
+
+    final_linear_baseline = make_linear_regression_pipeline()
+    final_linear_baseline.fit(features[FEATURE_COLUMNS], features["target_price"])
+    with LINEAR_BASELINE_PATH.open("wb") as file:
+        pickle.dump(final_linear_baseline, file, protocol=pickle.HIGHEST_PROTOCOL)
+
+    with PICKLE_MODEL_PATH.open("rb") as file:
+        pickled_model = pickle.load(file)
+    pickle_predictions = pickled_model.predict(features[FEATURE_COLUMNS])
+    final_model_predictions = final_model.predict(features[FEATURE_COLUMNS])
+    if not np.allclose(pickle_predictions, final_model_predictions):
+        raise RuntimeError("The pickled CatBoost model does not reproduce its predictions.")
 
     summary = {
         "target": "CBSL reported price in the next consecutive monthly sample (Rs./kg)",
@@ -171,10 +213,20 @@ def main() -> None:
             "rows": int(len(test)),
             "protocol": "rolling one-month-ahead predictions using the preceding month's observed price",
         },
+        "direction_metrics": {
+            "positive_class": "price increase",
+            "reference": "previous consecutive month's observed price",
+            "unchanged_actual_or_prediction": "classified as non-increase",
+            "aggregation": "pooled across holdout rows",
+        },
         "selected_hyperparameters": selected,
-        "test_metrics": {
-            "persistence_baseline": baseline_metrics,
-            "catboost": catboost_metrics,
+        "test_metrics": test_metrics,
+        "saved_models": {
+            "catboost_native": str(MODEL_PATH.relative_to(MODEL_DIR.parent)),
+            "catboost_pickle": str(PICKLE_MODEL_PATH.relative_to(MODEL_DIR.parent)),
+            "linear_regression_baseline_pickle": str(
+                LINEAR_BASELINE_PATH.relative_to(MODEL_DIR.parent)
+            ),
         },
         "features": FEATURE_COLUMNS,
         "categorical_features": CATEGORICAL_COLUMNS,
@@ -192,6 +244,10 @@ def main() -> None:
                 "categorical_columns": CATEGORICAL_COLUMNS,
                 "last_training_scheduled_date": str(features["scheduled_date"].max().date()),
                 "selected_hyperparameters": selected,
+                "pickle_model": str(PICKLE_MODEL_PATH.relative_to(MODEL_DIR.parent)),
+                "linear_regression_baseline_pickle": str(
+                    LINEAR_BASELINE_PATH.relative_to(MODEL_DIR.parent)
+                ),
             },
             indent=2,
         ),
