@@ -5,26 +5,44 @@
 Central Bank of Sri Lanka (CBSL), [Daily Price Reports](https://www.cbsl.gov.lk/en/publications/price).
 The source reports are kept unchanged in `data/raw/`; `report_manifest.csv`
 records the source URL and actual report date for each monthly sample.
+The processed CSV and this card are published with the project at
+[monthly_prices.csv](https://github.com/JPPawani22/ML-application-SL/blob/main/data/processed/monthly_prices.csv)
+and [DATA_CARD.md](https://github.com/JPPawani22/ML-application-SL/blob/main/data/processed/DATA_CARD.md).
 
 ## Collection
 
 - Period: January 2025–December 2026 (24 monthly samples).
 - Selection rule: latest CBSL report dated on or before the 25th of each month.
-- Selected items: Beans, Carrot, Tomato, Brinjal, Samba, Nadu, Balaya, and Salaya.
+- Selected items: Beans, Carrot, Tomato, Samba, Nadu, Big Onion (Imp),
+  Potato (Imp), and Dried Chilli (Imp).
+- Categories: three vegetables, two rice varieties, and three imported staples.
 - Requested markets: Dambulla and Pettah.
 - Requested price types: retail and wholesale.
 - Report prices are in Sri Lankan rupees; the selected items are reported in
   `Rs./kg` where available.
 - The requested grid contains 768 rows (24 reports × 8 items × 2 markets ×
-  2 price types); 502 observed vegetable/rice rows are usable for modeling.
+  2 price types); observed prices are limited to CBSL-supported series.
+- The model-ready file contains 630 observed values across the selected series;
+  after requiring a valid previous consecutive-month price, 568 rows remain
+  for supervised one-month-ahead training and evaluation.
+- Missing prices in `monthly_prices.csv` are serialized as the literal `NA`,
+  not empty cells. `missingness_summary.csv` counts missing values and explains
+  their statuses. It records 268 missing price cells: 184 for unsupported
+  market combinations, 20 explicitly not reported by CBSL, and 64 from the
+  image-only report. No missing price is replaced with zero or carried forward.
 
 ## Files and columns
 
 - `monthly_prices.csv`: full requested item × market × price-type grid, including
-  rows whose prices CBSL does not publish for that market/category.
-- `model_ready_prices.csv`: observed vegetable and rice values only; rows with
-  unavailable prices and fish are excluded. This is a small sampled dataset,
-  not a daily time series.
+  rows whose prices CBSL does not publish for that market/category. Missing
+  numeric values are marked `NA`; `availability_status` gives the reason.
+- `missingness_summary.csv`: row counts and missing previous/current price
+  counts by availability status.
+- `model_ready_prices.csv`: observed prices for the selected vegetables, rice,
+  and imported staples only; all rows have observed price pairs and no missing
+  cells. This is a small sampled dataset, not a daily time series.
+- Fish was replaced by imported Big Onion, Potato, and Dried Chilli because
+  CBSL fish prices are not available for the requested Dambulla/Pettah markets.
 - `scheduled_date`: month’s 25th, used to identify the requested sample.
 - `report_date`: actual CBSL report date used.
 - `previous_price` / `current_price`: the report’s comparison and current values.
@@ -34,11 +52,10 @@ records the source URL and actual report date for each monthly sample.
 ## Known limitations
 
 CBSL does not publish every commodity at the same markets and price types.
-Vegetables have the requested Dambulla/Pettah wholesale and retail series. For
-rice, the second wholesale series is Marandagahamula; there is no Dambulla
-wholesale column, though Dambulla retail prices are available. Fish prices are
-reported for fish markets such as Peliyagoda and Negombo, not Dambulla/Pettah.
-Those unsupported combinations are retained as missing in `monthly_prices.csv`,
+Vegetables and the selected imported staples have Dambulla/Pettah wholesale and
+retail series. For rice, wholesale prices are reported for Marandagahamula, not
+Dambulla or Pettah; Dambulla/Pettah retail prices are available. Unsupported
+rice wholesale combinations are retained as missing in `monthly_prices.csv`,
 never filled with zero or mislabeled.
 
 One selected report (25 September 2025) is image-only and has no extractable text;

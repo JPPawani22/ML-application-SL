@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import csv
 import urllib.request
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -16,6 +16,7 @@ from pypdf import PdfReader
 ROOT = Path(__file__).resolve().parents[1]
 RAW_DIR = ROOT / "data" / "raw"
 PROCESSED_DIR = ROOT / "data" / "processed"
+MISSINGNESS_PATH = PROCESSED_DIR / "missingness_summary.csv"
 
 REPORTS = (
     ("20250124", "https://www.cbsl.gov.lk/sites/default/files/cbslweb_documents/statistics/pricerpt/price_report_20250124_e.pdf"),
@@ -48,17 +49,17 @@ ITEMS = {
     "Beans": "vegetable",
     "Carrot": "vegetable",
     "Tomato": "vegetable",
-    "Brinjal": "vegetable",
     "Samba": "rice",
     "Nadu": "rice",
-    "Balaya": "fish",
-    "Salaya": "fish",
+    "Big Onion (Imp)": "staple",
+    "Potato (Imp)": "staple",
+    "Dried Chilli (Imp)": "staple",
 }
 
 # Price-pair indexes are read from the table's left-to-right columns.
-# Vegetable: wholesale Pettah/Dambulla; retail Pettah/Dambulla/Narahenpita.
-# Rice: wholesale Pettah/Marandagahamula; retail Pettah/Dambulla/Narahenpita.
-# Fish prices are published for other markets (including Peliyagoda/Negombo).
+# Vegetables and other staples: wholesale Pettah/Dambulla; retail
+# Pettah/Dambulla/Narahenpita.
+# Rice: wholesale Marandagahamula; retail Pettah/Dambulla/Narahenpita.
 TARGET_SERIES = {
     "vegetable": {
         ("Pettah", "wholesale"): 0,
@@ -67,16 +68,16 @@ TARGET_SERIES = {
         ("Dambulla", "retail"): 3,
     },
     "rice": {
-        ("Pettah", "wholesale"): 0,
+        ("Pettah", "wholesale"): None,
         ("Dambulla", "wholesale"): None,
         ("Pettah", "retail"): 2,
         ("Dambulla", "retail"): 3,
     },
-    "fish": {
-        ("Pettah", "wholesale"): None,
-        ("Dambulla", "wholesale"): None,
-        ("Pettah", "retail"): None,
-        ("Dambulla", "retail"): None,
+    "staple": {
+        ("Pettah", "wholesale"): 0,
+        ("Dambulla", "wholesale"): 1,
+        ("Pettah", "retail"): 2,
+        ("Dambulla", "retail"): 3,
     },
 }
 
@@ -95,6 +96,19 @@ GRID_FIELDS = (
     "source_url",
     "source_file",
 )
+MISSINGNESS_FIELDS = (
+    "availability_status",
+    "row_count",
+    "previous_price_missing",
+    "current_price_missing",
+    "meaning",
+)
+STATUS_MEANINGS = {
+    "available": "Both source prices are present.",
+    "market_not_in_source": "CBSL does not publish this item/market/price-type combination.",
+    "not_reported": "CBSL marks at least one price as not available (n.a.).",
+    "source_not_text_extractable": "The source report is image-only and was not machine-readable.",
+}
 
 
 def scheduled_date(report_date: str) -> str:
@@ -226,7 +240,13 @@ def write_csv(path: Path, rows: list[dict[str, Any]], fields: tuple[str, ...]) -
     with path.open("w", newline="", encoding="utf-8-sig") as file:
         writer = csv.DictWriter(file, fieldnames=fields)
         writer.writeheader()
-        writer.writerows(rows)
+        for row in rows:
+            writer.writerow(
+                {
+                    field: "NA" if row.get(field) is None or row.get(field) == "" else row.get(field)
+                    for field in fields
+                }
+            )
 
 
 def main() -> None:
@@ -248,9 +268,24 @@ def main() -> None:
         row
         for row in rows
         if row["availability_status"] == "available"
-        and row["category"] in {"vegetable", "rice"}
+        and row["category"] in {"vegetable", "rice", "staple"}
     ]
     write_csv(PROCESSED_DIR / "model_ready_prices.csv", model_rows, GRID_FIELDS)
+
+    status_counts = Counter(row["availability_status"] for row in rows)
+    missingness_rows = []
+    for status, count in sorted(status_counts.items()):
+        status_rows = [row for row in rows if row["availability_status"] == status]
+        missingness_rows.append(
+            {
+                "availability_status": status,
+                "row_count": count,
+                "previous_price_missing": sum(row["previous_price"] is None for row in status_rows),
+                "current_price_missing": sum(row["current_price"] is None for row in status_rows),
+                "meaning": STATUS_MEANINGS[status],
+            }
+        )
+    write_csv(MISSINGNESS_PATH, missingness_rows, MISSINGNESS_FIELDS)
 
     manifest = [
         {
@@ -267,12 +302,10 @@ def main() -> None:
         ("scheduled_date", "report_date", "source_url", "source_file"),
     )
 
-    status_counts: dict[str, int] = defaultdict(int)
-    for row in rows:
-        status_counts[row["availability_status"]] += 1
     print(f"Monthly grid: {len(rows)} rows")
     print(f"Model-ready observations: {len(model_rows)} rows")
     print("Availability:", dict(sorted(status_counts.items())))
+    print(f"Missingness summary: {MISSINGNESS_PATH}")
     print(f"Output: {PROCESSED_DIR / 'monthly_prices.csv'}")
     print(f"Output: {PROCESSED_DIR / 'model_ready_prices.csv'}")
 

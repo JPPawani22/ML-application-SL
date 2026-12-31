@@ -1,0 +1,70 @@
+{
+  "target": "CBSL reported price in the next consecutive monthly sample (Rs./kg)",
+  "dataset_period": {
+    "first_observation": "2025-02-25",
+    "last_observation": "2026-12-25",
+    "usable_supervised_rows": 568,
+    "items": [
+      "Beans",
+      "Big Onion (Imp)",
+      "Carrot",
+      "Dried Chilli (Imp)",
+      "Nadu",
+      "Potato (Imp)",
+      "Samba",
+      "Tomato"
+    ],
+    "series_count": 28
+  },
+  "validation_period": {
+    "start": "2026-01-25",
+    "end": "2026-03-25",
+    "training_rows": 238,
+    "rows": 80,
+    "selection": "lowest CatBoost MAE over the validation slice"
+  },
+  "final_fit_period": {
+    "end": "2026-06-25",
+    "rows": 402
+  },
+  "test_period": {
+    "start": "2026-07-25",
+    "end": "2026-12-25",
+    "rows": 166,
+    "protocol": "rolling one-month-ahead predictions using the preceding month's observed price"
+  },
+  "selected_hyperparameters": {
+    "depth": 3,
+    "iterations": 500,
+    "learning_rate": 0.04,
+    "validation_mae_rs_per_kg": 67.78317607830847,
+    "best_iteration": 396
+  },
+  "test_metrics": {
+    "persistence_baseline": {
+      "mae_rs_per_kg": 107.43373493975903,
+      "rmse_rs_per_kg": 203.62764268995966
+    },
+    "catboost": {
+      "mae_rs_per_kg": 125.42081230199918,
+      "rmse_rs_per_kg": 264.0071389440137
+    }
+  },
+  "features": [
+    "item",
+    "market",
+    "price_type",
+    "target_month",
+    "lag_1"
+  ],
+  "categorical_features": [
+    "item",
+    "market",
+    "price_type"
+  ],
+  "limitations": [
+    "Fish is outside the selected scope because CBSL does not publish it for Dambulla/Pettah.",
+    "The 25 September 2025 source PDF is image-only, so those rows are missing.",
+    "Monthly samples are sparse and the test metrics do not establish reliable future performance."
+  ]
+}

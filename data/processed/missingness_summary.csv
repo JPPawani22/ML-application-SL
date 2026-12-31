@@ -1,0 +1,5 @@
+﻿availability_status,row_count,previous_price_missing,current_price_missing,meaning
+available,630,0,0,Both source prices are present.
+market_not_in_source,92,92,92,CBSL does not publish this item/market/price-type combination.
+not_reported,14,10,10,CBSL marks at least one price as not available (n.a.).
+source_not_text_extractable,32,32,32,The source report is image-only and was not machine-readable.
