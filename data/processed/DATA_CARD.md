@@ -11,7 +11,7 @@ and [DATA_CARD.md](https://github.com/JPPawani22/ML-application-SL/blob/main/dat
 
 ## Collection
 
-- Period: January 2025–December 2026 (24 monthly samples).
+- Period: January 2024–December 2026 (36 monthly samples).
 - Selection rule: latest CBSL report dated on or before the 25th of each month.
 - Selected items: Beans, Carrot, Tomato, Samba, Nadu, Big Onion (Imp),
   Potato (Imp), and Dried Chilli (Imp).
@@ -20,15 +20,15 @@ and [DATA_CARD.md](https://github.com/JPPawani22/ML-application-SL/blob/main/dat
 - Requested price types: retail and wholesale.
 - Report prices are in Sri Lankan rupees; the selected items are reported in
   `Rs./kg` where available.
-- The requested grid contains 768 rows (24 reports × 8 items × 2 markets ×
+- The requested grid contains 1,152 rows (36 reports × 8 items × 2 markets ×
   2 price types); observed prices are limited to CBSL-supported series.
-- The model-ready file contains 630 observed values across the selected series;
-  after requiring a valid previous consecutive-month price, 568 rows remain
+- The model-ready file contains 955 observed price pairs across the selected
+  series; after requiring a valid previous consecutive-month price, 884 rows remain
   for supervised one-month-ahead training and evaluation.
 - Missing prices in `monthly_prices.csv` are serialized as the literal `NA`,
   not empty cells. `missingness_summary.csv` counts missing values and explains
-  their statuses. It records 268 missing price cells: 184 for unsupported
-  market combinations, 20 explicitly not reported by CBSL, and 64 from the
+  their statuses. It records 381 missing price cells: 280 for unsupported
+  market combinations, 37 explicitly not reported by CBSL, and 64 from the
   image-only report. No missing price is replaced with zero or carried forward.
 
 ## Files and columns
@@ -58,8 +58,8 @@ Dambulla or Pettah; Dambulla/Pettah retail prices are available. Unsupported
 rice wholesale combinations are retained as missing in `monthly_prices.csv`,
 never filled with zero or mislabeled.
 
-One selected report (25 September 2025) is image-only and has no extractable text;
-its requested grid rows are marked `source_not_text_extractable`. The data
-therefore has gaps and should not be presented as complete coverage. With only
-monthly samples, it is suitable for a small exploratory project, not reliable
-daily price forecasting.
+One selected report (25 September 2025) is image-only and has no extractable
+text; its requested grid rows are marked `source_not_text_extractable`. The data
+therefore has gaps and should not be presented as complete coverage. Although
+the dataset spans 36 months, each series has at most 36 monthly samples; it is
+suitable for a small exploratory project, not reliable daily price forecasting.

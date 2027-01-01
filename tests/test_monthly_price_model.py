@@ -125,6 +125,13 @@ class MonthlyPriceModelTests(unittest.TestCase):
         with (processed / "monthly_prices.csv").open(encoding="utf-8-sig", newline="") as source:
             rows = list(csv.DictReader(source))
 
+        expected_dates = {
+            f"{year}-{month:02d}-25"
+            for year in range(2024, 2027)
+            for month in range(1, 13)
+        }
+        self.assertEqual(len(rows), 36 * 8 * 2 * 2)
+        self.assertEqual({row["scheduled_date"] for row in rows}, expected_dates)
         self.assertEqual(
             {row["item"] for row in rows},
             {

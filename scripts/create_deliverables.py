@@ -46,9 +46,9 @@ def create_slides(metrics: dict, observed_count: int) -> None:
         (
             "Local data, real coverage limits",
             [
-                "CBSL reports, January 2025–December 2026; latest report on or before each 25th",
+                "CBSL reports, January 2024–December 2026; latest report on or before each 25th",
                 "8 selected items: 3 vegetables, 2 rice varieties, and 3 imported staples",
-                f"768 requested combinations; {observed_count} observed values for supported series",
+                f"1,152 requested combinations; {observed_count} observed price pairs for supported series",
                 "Fish was replaced because its CBSL markets differ; rice-wholesale prices remain unavailable for Dambulla/Pettah",
                 "September 2025 report is image-only and marked unextractable",
             ],

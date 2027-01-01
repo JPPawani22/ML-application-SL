@@ -19,6 +19,18 @@ PROCESSED_DIR = ROOT / "data" / "processed"
 MISSINGNESS_PATH = PROCESSED_DIR / "missingness_summary.csv"
 
 REPORTS = (
+    ("20240124", "https://www.cbsl.gov.lk/sites/default/files/cbslweb_documents/statistics/pricerpt/price_report_20240124_e.pdf"),
+    ("20240222", "https://www.cbsl.gov.lk/sites/default/files/cbslweb_documents/statistics/pricerpt/price_report_20240222_e.pdf"),
+    ("20240325", "https://www.cbsl.gov.lk/sites/default/files/cbslweb_documents/statistics/pricerpt/price_report_20240325.pdf"),
+    ("20240425", "https://www.cbsl.gov.lk/sites/default/files/cbslweb_documents/statistics/pricerpt/price_report_20240425_e.pdf"),
+    ("20240522", "https://www.cbsl.gov.lk/sites/default/files/cbslweb_documents/statistics/pricerpt/price_report_20240522_e.pdf"),
+    ("20240625", "https://www.cbsl.gov.lk/sites/default/files/cbslweb_documents/statistics/pricerpt/price_report_20240625_e.pdf"),
+    ("20240725", "https://www.cbsl.gov.lk/sites/default/files/cbslweb_documents/statistics/pricerpt/price_report_20240725_e.pdf"),
+    ("20240823", "https://www.cbsl.gov.lk/sites/default/files/cbslweb_documents/statistics/pricerpt/price_report_20240823_e.pdf"),
+    ("20240925", "https://www.cbsl.gov.lk/sites/default/files/cbslweb_documents/statistics/pricerpt/price_report_20240925_e.pdf"),
+    ("20241025", "https://www.cbsl.gov.lk/sites/default/files/cbslweb_documents/statistics/pricerpt/price_report_20241025_e.pdf"),
+    ("20241125", "https://www.cbsl.gov.lk/sites/default/files/cbslweb_documents/statistics/pricerpt/price_report_20241125_e.pdf"),
+    ("20241224", "https://www.cbsl.gov.lk/sites/default/files/cbslweb_documents/statistics/pricerpt/price_report_20241224_e.pdf"),
     ("20250124", "https://www.cbsl.gov.lk/sites/default/files/cbslweb_documents/statistics/pricerpt/price_report_20250124_e.pdf"),
     ("20250225", "https://www.cbsl.gov.lk/sites/default/files/cbslweb_documents/statistics/pricerpt/price_report_20250225_e.pdf"),
     ("20250325", "https://www.cbsl.gov.lk/sites/default/files/cbslweb_documents/statistics/pricerpt/price_report_20250325_e.pdf"),
@@ -108,6 +120,8 @@ STATUS_MEANINGS = {
     "market_not_in_source": "CBSL does not publish this item/market/price-type combination.",
     "not_reported": "CBSL marks at least one price as not available (n.a.).",
     "source_not_text_extractable": "The source report is image-only and was not machine-readable.",
+    "item_not_found": "The selected commodity was not found in the extractable report text.",
+    "price_pair_not_found": "The expected market price pair was not found in the extracted table.",
 }
 
 

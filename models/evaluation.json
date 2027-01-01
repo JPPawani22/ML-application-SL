@@ -1,9 +1,9 @@
 {
   "target": "CBSL reported price in the next consecutive monthly sample (Rs./kg)",
   "dataset_period": {
-    "first_observation": "2025-02-25",
+    "first_observation": "2024-02-25",
     "last_observation": "2026-12-25",
-    "usable_supervised_rows": 568,
+    "usable_supervised_rows": 884,
     "items": [
       "Beans",
       "Big Onion (Imp)",
@@ -19,13 +19,13 @@
   "validation_period": {
     "start": "2026-01-25",
     "end": "2026-03-25",
-    "training_rows": 238,
+    "training_rows": 554,
     "rows": 80,
     "selection": "lowest CatBoost MAE over the validation slice"
   },
   "final_fit_period": {
     "end": "2026-06-25",
-    "rows": 402
+    "rows": 718
   },
   "test_period": {
     "start": "2026-07-25",
@@ -40,11 +40,11 @@
     "aggregation": "pooled across holdout rows"
   },
   "selected_hyperparameters": {
-    "depth": 3,
-    "iterations": 500,
+    "depth": 5,
+    "iterations": 250,
     "learning_rate": 0.04,
-    "validation_mae_rs_per_kg": 67.78317607830847,
-    "best_iteration": 396
+    "validation_mae_rs_per_kg": 66.15594197937885,
+    "best_iteration": 178
   },
   "test_metrics": {
     "persistence_baseline": {
@@ -58,24 +58,24 @@
       "up_f1": 0.0
     },
     "linear_regression_baseline": {
-      "mae_rs_per_kg": 142.18668887250539,
-      "rmse_rs_per_kg": 263.90314630697065,
-      "r2": 0.6622133024433244,
-      "mape_pct": 26.23571491158807,
-      "theils_u2_vs_persistence": 1.2960084535712353,
-      "up_precision": 0.46153846153846156,
-      "up_recall": 0.5384615384615384,
-      "up_f1": 0.4970414201183432
+      "mae_rs_per_kg": 142.80865581307293,
+      "rmse_rs_per_kg": 284.5622394384957,
+      "r2": 0.6072574582011776,
+      "mape_pct": 21.75518556186568,
+      "theils_u2_vs_persistence": 1.3974637022723178,
+      "up_precision": 0.527027027027027,
+      "up_recall": 0.5,
+      "up_f1": 0.5131578947368421
     },
     "catboost": {
-      "mae_rs_per_kg": 125.42081230199918,
-      "rmse_rs_per_kg": 264.0071389440137,
-      "r2": 0.6619470361937752,
-      "mape_pct": 21.08084207496524,
-      "theils_u2_vs_persistence": 1.2965191535708487,
-      "up_precision": 0.48214285714285715,
-      "up_recall": 0.34615384615384615,
-      "up_f1": 0.40298507462686567
+      "mae_rs_per_kg": 144.32644448405668,
+      "rmse_rs_per_kg": 306.27422099454776,
+      "r2": 0.5450388695247477,
+      "mape_pct": 20.43273402567512,
+      "theils_u2_vs_persistence": 1.5040896066398814,
+      "up_precision": 0.5740740740740741,
+      "up_recall": 0.3974358974358974,
+      "up_f1": 0.4696969696969697
     }
   },
   "saved_models": {

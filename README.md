@@ -6,9 +6,10 @@ estimator from selected Central Bank of Sri Lanka (CBSL) Daily Price Reports.
 ## Dataset
 
 The source is the [CBSL Daily Price Report archive](https://www.cbsl.gov.lk/en/publications/price).
-For each month, the selected report is the latest one on or before the 25th.
+For each month from January 2024 through December 2026, the selected report is
+the latest one on or before the 25th.
 The eight selected items are Beans, Carrot, Tomato, Samba, Nadu, Big Onion
-(Imp), Potato (Imp), and Dried Chilli (Imp), from January 2025 through
+(Imp), Potato (Imp), and Dried Chilli (Imp), from January 2024 through
 December 2026.
 
 - Downloaded original PDFs (local, Git-ignored) and the source manifest:
@@ -60,7 +61,9 @@ loads the CatBoost pickle. Only load pickle files you trust.
 Linear Regression, and persistence; `models/holdout_predictions.csv` contains
 row-level predictions.
 
-The evaluation focuses on MAE (typical price error), RMSE (penalty for large
+The full requested grid has 1,152 rows, with 955 observed price pairs retained
+for modeling and 884 consecutive-month supervised examples. The evaluation
+focuses on MAE (typical price error), RMSE (penalty for large
 errors), R2 (fit), MAPE (relative error), and Theil's U2 (RMSE relative to
 persistence). It also reports price-increase precision, recall, and F1. An
 increase is strictly above the prior consecutive month's price; unchanged and
